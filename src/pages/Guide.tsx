@@ -60,7 +60,7 @@ export default function Guide() {
           <div className="gd-facts">
             <span>Event <b>1–15 Dec 2026</b></span>
             <span>Log runs <b>on the same day</b></span>
-            <span>Groups lock <b>1 Dec, 00:00</b></span>
+            <span>Groups lock <b>4 Dec, 23:59</b></span>
           </div>
           <p className="gd-sample">Screens in this guide use sample data.</p>
         </section>
@@ -115,7 +115,7 @@ export default function Guide() {
               <p>On the <Ui>Join with code</Ui> tab, enter the code from your group leader.</p>
               <h3>Once you're in</h3>
               <p>You'll see your group's km, its rank, and each member's counted km. The join code is at the bottom of the page.</p>
-              <p className="gd-note warn"><b>Groups lock on 1 Dec at 00:00 (Bangkok).</b> After that nobody can create, join or leave a group. Your km still count for you and your team.</p>
+              <p className="gd-note warn"><b>Groups lock on 4 Dec at 23:59 (Bangkok).</b> Until then you can create, join or leave a group. After that nobody can create, join or leave a group. Your km still count for you and your team.</p>
             </div>
             <div className="gd-screens">
               <Shot src="07a-group-none" alt="Group page before joining, with Create and Join with code tabs" caption="Not in a group yet" />
