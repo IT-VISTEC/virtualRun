@@ -5,6 +5,7 @@ import { chibiUrl, detectChibi, getDefaultAvatar } from '../lib/avatars';
 import { AppSettings, Run, Summary, bkkToday, getAppSettings, listRuns, mySummary } from '../lib/api';
 import { bangkokToday, dateRange, formatShort, parseISODate, toISODate } from '../lib/dates';
 import { fmtKm, fmtSteps, kmToSteps } from '../lib/format';
+import GroupDeadlineNotice from '../components/GroupDeadlineNotice';
 import { Icon, IconName } from '../components/Icons';
 import './Home.css';
 
@@ -365,6 +366,7 @@ function useCountUp(target: number, enabled: boolean, durationMs = 700) {
 
   return (
     <div className="page home">
+      <GroupDeadlineNotice settings={settings} inGroup={!!profile?.group_id} />
       <header className="page-head reveal">
         <div>
           <h1>Hi, {first}!</h1>
