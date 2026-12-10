@@ -96,11 +96,11 @@ export function adminSetPinLogin(enabled: boolean): Promise<void> {
 }
 
 export async function getAppSettings(): Promise<AppSettings> {
-  const res = await supabase
-    .from('app_settings')
-    .select('reveal_distances, event_start, event_end, group_lock_at')
-    .eq('id', 1)
-    .single();
+  const cols = 'reveal_distances, event_start, event_end, group_lock_at';
+  let res = await supabase.from('app_settings').select(`${cols}, reveal_teams`).eq('id', 1).single();
+  if (res.error && /reveal_teams/i.test(res.error.message)) {
+    res = (await supabase.from('app_settings').select(cols).eq('id', 1).single()) as typeof res; // before 0012
+  }
   const settings = unwrap(res as Res<AppSettings>);
   return { ...settings, pin_login_enabled: await getPinLoginEnabled() };
 }
@@ -370,6 +370,11 @@ export function adminVoidDuplicatePair(runIdA: string, runIdB: string, note: str
 
 export function adminSetReveal(reveal: boolean): Promise<void> {
   return rpc<void>('admin_set_reveal', { p_reveal: reveal });
+}
+
+/** Team totals only (migration 0012). */
+export function adminSetRevealTeams(reveal: boolean): Promise<void> {
+  return rpc<void>('admin_set_reveal_teams', { p_reveal: reveal });
 }
 
 export function adminSetTeam(userId: string, team: Team): Promise<void> {

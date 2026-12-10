@@ -11,7 +11,7 @@ import {
   leaderboardTeams,
 } from '../lib/api';
 import { getDefaultAvatar } from '../lib/avatars';
-import { fmtKm } from '../lib/format';
+import { fmtKmTotal } from '../lib/format';
 import { Icon } from '../components/Icons';
 import './Leaderboard.css';
 
@@ -70,7 +70,7 @@ function Km({ km }: { km: number | null }) {
   if (km == null) return null;
   return (
     <span className="lb-km">
-      {fmtKm(km)}
+      {fmtKmTotal(km)}
       <small> km</small>
     </span>
   );
@@ -272,7 +272,7 @@ function MyStanding({
     <div className="lb-standing">
       <span className="lb-standing-text">
         {what} <strong>{ordinal(mine.rank)}</strong> of {rows.length}
-        {mine.total_km != null && <> &middot; {fmtKm(mine.total_km)} km</>}
+        {mine.total_km != null && <> &middot; {fmtKmTotal(mine.total_km)} km</>}
       </span>
       {rows.length > 6 && (
         <button type="button" className="btn-link" onClick={onJump}>
@@ -297,11 +297,16 @@ export default function Leaderboard() {
   const [grp, reloadGrp] = useBoard(leaderboardGroups);
   const [team, reloadTeam] = useBoard(leaderboardTeams);
   const [revealed, setRevealed] = useState<boolean | null>(null);
+  const [teamsRevealed, setTeamsRevealed] = useState(false);
 
   useEffect(() => {
     let alive = true;
     getAppSettings()
-      .then((s) => alive && setRevealed(!!s.reveal_distances))
+      .then((s) => {
+        if (!alive) return;
+        setRevealed(!!s.reveal_distances);
+        setTeamsRevealed(!!s.reveal_teams);
+      })
       .catch(() => alive && setRevealed(null));
     return () => {
       alive = false;
@@ -341,7 +346,9 @@ export default function Leaderboard() {
 
   // Distances visible? (revealed for everyone, or admin preview while still hidden.)
   const shownKm = state.status === 'ready' && hasKm(state.rows as { total_km: number | null }[]);
-  const adminPreview = shownKm && isAdmin && revealed === false;
+  // Team km can be revealed on their own (reveal_teams); individual and group km stay hidden then.
+  const teamOnly = tab === 'team' && teamsRevealed && revealed === false;
+  const adminPreview = shownKm && isAdmin && revealed === false && !teamOnly;
 
   return (
     <div className="page lb-page">
@@ -377,6 +384,11 @@ export default function Leaderboard() {
           <p className="lb-note admin">
             <Icon name="shield" size={16} />
             Admin view: distances are shown to admins only. Other runners see ranks only.
+          </p>
+        ) : teamOnly ? (
+          <p className="lb-note">
+            <Icon name="clock" size={16} />
+            Team totals are rounded, count runs up to yesterday and update once a day
           </p>
         ) : null
       ) : (

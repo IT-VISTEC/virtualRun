@@ -20,7 +20,7 @@ import {
   updateGroup,
 } from '../lib/api';
 import { AVATAR_BG_COLORS, CHIBI_AVATARS, DEFAULT_AVATAR_BG, composeChibiAvatar, getDefaultAvatar } from '../lib/avatars';
-import { fmtKm } from '../lib/format';
+import { fmtKm, fmtKmTotal } from '../lib/format';
 import { Icon } from '../components/Icons';
 import './Team.css';
 
@@ -911,7 +911,7 @@ function TeamCard({ team, row, all }: { team: string | null; row: LeaderTeam | u
           </div>
           <p className="muted small">
             {row ? `${row.member_count} registered ${row.member_count === 1 ? 'member' : 'members'}` : 'Team members'}
-            {row?.total_km != null ? ` · ${fmtKm(row.total_km)} km` : ''}
+            {row?.total_km != null ? ` · ${fmtKmTotal(row.total_km)} km` : ''}
           </p>
         </>
       ) : (
@@ -925,13 +925,13 @@ function TeamCard({ team, row, all }: { team: string | null; row: LeaderTeam | u
               <span className="tm-trank">{t.rank}</span>
               <span className="tm-tname">{t.team}</span>
               <span className="muted small">{t.member_count} runners</span>
-              {revealed && <span className="tm-tkm">{t.total_km != null ? `${fmtKm(t.total_km)} km` : '–'}</span>}
+              {revealed && <span className="tm-tkm">{t.total_km != null ? `${fmtKmTotal(t.total_km)} km` : '–'}</span>}
             </li>
           ))}
         </ol>
       )}
       <p className="muted small tm-note">
-        {revealed ? 'Final distances are revealed.' : 'Distances are hidden until the event ends. Ranks update daily.'}
+        {revealed ? 'Team totals are shown.' : 'Distances are hidden until the event ends. Ranks update daily.'}
       </p>
     </section>
   );

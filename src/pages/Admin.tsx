@@ -9,6 +9,7 @@ import {
   adminListUsers,
   adminSetPinLogin,
   adminSetReveal,
+  adminSetRevealTeams,
   adminSetRunStatus,
   adminSetTeam,
   adminSetUserGroup,
@@ -53,7 +54,8 @@ type Dialog =
   | { kind: 'photo'; run: AdminRun }
   | { kind: 'team'; user: AdminUser; team: Team }
   | { kind: 'group'; user: AdminUser; groupId: string | null }
-  | { kind: 'reveal'; value: boolean }
+  | { kind: 'reveal'; value: boolean; teams?: boolean }
+  | { kind: 'revealTeams'; value: boolean }
   | { kind: 'pin'; value: boolean };
 
 const GROUP_MAX = 4;
@@ -443,7 +445,7 @@ export default function Admin() {
             onGroup={(user, groupId) => setDialog({ kind: 'group', user, groupId })}
           />
         ) : tab === 'settings' ? (
-          <SettingsTab settings={settings} onReveal={(value) => setDialog({ kind: 'reveal', value })} onPin={(value) => setDialog({ kind: 'pin', value })} />
+          <SettingsTab settings={settings} onReveal={(value) => setDialog({ kind: 'reveal', value, teams: !!settings?.reveal_teams })} onRevealTeams={(value) => setDialog({ kind: 'revealTeams', value })} onPin={(value) => setDialog({ kind: 'pin', value })} />
         ) : (
           <AuditTab
             audit={audit}
@@ -1249,10 +1251,11 @@ function UsersTab({
 
 // ───────── settings ─────────
 
-function SettingsTab({ settings, onReveal, onPin }: { settings: AppSettings | null; onReveal: (v: boolean) => void; onPin: (v: boolean) => void }) {
+function SettingsTab({ settings, onReveal, onRevealTeams, onPin }: { settings: AppSettings | null; onReveal: (v: boolean) => void; onRevealTeams: (v: boolean) => void; onPin: (v: boolean) => void }) {
   if (!settings) return <div className="card adm-empty"><p className="muted">Loading settings…</p></div>;
   const locked = Date.now() >= new Date(settings.group_lock_at).getTime();
   const on = settings.reveal_distances;
+  const teamsOn = !!settings.reveal_teams;
   return (
     <div className="adm-settings">
       <div className="card">
@@ -1279,6 +1282,35 @@ function SettingsTab({ settings, onReveal, onPin }: { settings: AppSettings | nu
         </div>
         <p className={`adm-chip ${on ? 'adm-ok' : 'adm-neutral'} adm-state`}>{on ? 'Distances visible' : 'Distances hidden'}</p>
       </div>
+
+      {settings.reveal_teams !== undefined && (
+      <div className="card">
+        <div className="adm-setting">
+          <div>
+            <h2 id="adm-rteam-label">Reveal team distances</h2>
+            <p className="muted small" id="adm-rteam-desc">
+              {on
+                ? `Reveal distances already shows every leaderboard. This switch is ${teamsOn ? 'on' : 'off'}: it decides whether team km stay visible if you hide distances again.`
+                : teamsOn
+                  ? 'Everyone can see each team’s total km, rounded and counting runs up to yesterday. Individual and group km stay hidden. Teams with fewer than 3 members show –.'
+                  : 'Only team ranks are shown. Turn on to show each team’s total km while individual and group km stay hidden.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={teamsOn}
+            aria-labelledby="adm-rteam-label"
+            aria-describedby="adm-rteam-desc"
+            className={`adm-switch ${teamsOn ? 'on' : ''}`}
+            onClick={() => onRevealTeams(!teamsOn)}
+          >
+            <span className="adm-switch-knob" />
+          </button>
+        </div>
+        <p className={`adm-chip ${teamsOn || on ? 'adm-ok' : 'adm-neutral'} adm-state`}>{teamsOn || on ? 'Team km visible' : 'Team km hidden'}</p>
+      </div>
+      )}
 
       <div className="card">
         <div className="adm-setting">
@@ -1345,6 +1377,7 @@ const ACTION_LABEL: Record<string, string> = {
   'run.void_duplicate_pair': 'Duplicate pair voided',
   'run.delete': 'Run deleted',
   'settings.reveal_distances': 'Reveal distances',
+  'settings.reveal_teams': 'Reveal team distances',
   'settings.pin_login_enabled': 'PIN sign-in',
   'profile.set_team': 'Team changed',
   'profile.set_group': 'Group changed',
@@ -2052,6 +2085,29 @@ function DialogHost({
         </ConfirmDialog>
       );
     }
+    case 'revealTeams': {
+      const value = dialog.value;
+      return (
+        <ConfirmDialog
+          title={value ? 'Reveal team distances?' : 'Hide team distances?'}
+          confirmLabel={value ? 'Show team km' : 'Hide team km'}
+          onClose={onClose}
+          onConfirm={async () => {
+            await adminSetRevealTeams(value);
+            afterSave(value ? 'Team distances are now visible to everyone' : 'Team distances are hidden again');
+          }}
+        >
+          {value ? (
+            <p>
+              Everyone will see each team’s total km on the Team leaderboard and the Group &amp; Team page. Individual and
+              group distances stay hidden. Team totals include runs up to yesterday and update once a day.
+            </p>
+          ) : (
+            <p>The Team leaderboard will show ranks only again.</p>
+          )}
+        </ConfirmDialog>
+      );
+    }
     case 'reveal': {
       const value = dialog.value;
       return (
@@ -2070,7 +2126,10 @@ function DialogHost({
               Usually done after the event ends.
             </p>
           ) : (
-            <p>Leaderboards will show ranks only again, updated once a day.</p>
+            <p>
+              Leaderboards will show ranks only again, updated once a day.
+              {dialog.teams && ' Team totals stay visible because Reveal team distances is on.'}
+            </p>
           )}
         </ConfirmDialog>
       );

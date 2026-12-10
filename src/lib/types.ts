@@ -158,6 +158,8 @@ export type AdminRun = {
 
 export type AppSettings = {
   reveal_distances: boolean;
+  /** team totals only (0012); false when the column does not exist yet */
+  reveal_teams?: boolean;
   event_start: string; // YYYY-MM-DD
   event_end: string; // YYYY-MM-DD
   group_lock_at: string; // ISO timestamp

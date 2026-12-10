@@ -45,3 +45,8 @@ export function fmtDuration(min: number): string {
   const m = Math.round(min % 60);
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
+
+/** Totals: whole numbers (team km rounded while only team totals are revealed) drop the ".0". */
+export function fmtKmTotal(n: number): string {
+  return Number.isInteger(n) ? n.toLocaleString('en-US') : fmtKm(n);
+}
