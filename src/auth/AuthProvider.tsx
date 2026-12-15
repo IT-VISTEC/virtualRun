@@ -1,7 +1,8 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { Profile, getProfile, isAdmin as fetchIsAdmin } from '../lib/api';
+import { Profile, getProfile, isAdmin as fetchIsAdmin, updateAvatarBg } from '../lib/api';
+import { sampleAvatarBg } from '../lib/avatars';
 
 export type { Profile };
 
@@ -65,6 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setProfile(p);
       setAdmin(a);
+      // Keep avatar_bg in step with the picture so the leaderboard can draw the chibi without it (0013).
+      if (p?.avatar_chibi && p.avatar_url?.startsWith('data:')) {
+        const id = userId;
+        void sampleAvatarBg(p.avatar_url).then((bg) => {
+          if (bg && bg !== p?.avatar_bg) void updateAvatarBg(id, bg).catch(() => {});
+        });
+      }
     } catch (err) {
       console.error('Could not load profile:', err);
       setProfile(null);

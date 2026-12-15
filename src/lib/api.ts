@@ -60,7 +60,10 @@ const PROFILE_COLS_CHIBI = `${PROFILE_COLS}, avatar_chibi`;
 const isMissingColumn = (m: string) => /avatar_chibi/i.test(m) && /(column|schema cache)/i.test(m);
 
 export async function getProfile(userId: string): Promise<Profile | null> {
-  let res = await supabase.from('profiles').select(PROFILE_COLS_CHIBI).eq('id', userId).maybeSingle();
+  let res = await supabase.from('profiles').select(`${PROFILE_COLS_CHIBI}, avatar_bg`).eq('id', userId).maybeSingle();
+  if (res.error && /avatar_bg/i.test(res.error.message)) {
+    res = await supabase.from('profiles').select(PROFILE_COLS_CHIBI).eq('id', userId).maybeSingle(); // before 0013
+  }
   // Before migration 0006 is applied the column does not exist: fall back so the app keeps working.
   if (res.error && isMissingColumn(res.error.message)) {
     res = (await supabase.from('profiles').select(PROFILE_COLS).eq('id', userId).maybeSingle()) as typeof res;
@@ -81,6 +84,12 @@ export async function updateAvatarUrl(userId: string, avatarUrl: string | null, 
     res = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', userId);
   }
   if (res.error) throw new Error(res.error.message);
+}
+
+/** Background colour behind a chibi avatar, so the leaderboard can draw it without the full picture (0013). */
+export async function updateAvatarBg(userId: string, bg: string): Promise<void> {
+  const res = await supabase.from('profiles').update({ avatar_bg: bg }).eq('id', userId);
+  if (res.error && !/avatar_bg/i.test(res.error.message)) throw new Error(res.error.message);
 }
 
 // ───────── Settings ─────────

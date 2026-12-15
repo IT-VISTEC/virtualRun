@@ -4,6 +4,32 @@ const BASE = `${import.meta.env.BASE_URL}avatars/`;
 
 export const DEFAULT_AVATAR_BG = '#E5E5E0';
 
+/** URL of a chibi preset image ('chibi-3' -> .../avatars/chibi-3.png), or null for an unknown id. */
+export const presetChibiUrl = (id: string | null | undefined): string | null =>
+  id && /^chibi-(?:10|[1-9])$/.test(id) ? `${BASE}${id}.png` : null;
+
+/** Background colour of a composed chibi avatar: the top-left pixel (the chibi art never reaches the corner). */
+export function sampleAvatarBg(src: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const ctx = c.getContext('2d');
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0, 64, 64);
+        const [r, g, b] = ctx.getImageData(1, 1, 1, 1).data;
+        resolve('#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 export const AVATAR_BG_COLORS: { id: string; label: string; color: string }[] = [
   { id: 'stone', label: 'Warm Stone', color: '#E5E5E0' },
   { id: 'orange', label: 'VISTEC Orange', color: '#F26A21' },

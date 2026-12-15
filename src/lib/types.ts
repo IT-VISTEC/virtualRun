@@ -12,6 +12,8 @@ export type Profile = {
   avatar_url: string | null;
   /** id of the chibi preset (e.g. 'chibi-3') when the avatar was composed from one; lets the UI show the transparent cut-out */
   avatar_chibi?: string | null;
+  /** background colour behind the chibi (0013), filled in by the app */
+  avatar_bg?: string | null;
   team: Team | null;
   /** null => onboarding not finished */
   registered_at: string | null;
@@ -64,6 +66,9 @@ export type LeaderIndividual = {
   is_me: boolean;
   /** null while distances are hidden */
   total_km: number | null;
+  /** chibi preset id (0013): when set, avatar_url is null and the app draws the preset */
+  avatar_chibi?: string | null;
+  avatar_bg?: string | null;
 };
 
 export type LeaderGroup = {

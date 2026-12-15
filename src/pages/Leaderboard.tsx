@@ -10,7 +10,7 @@ import {
   leaderboardIndividual,
   leaderboardTeams,
 } from '../lib/api';
-import { getDefaultAvatar } from '../lib/avatars';
+import { DEFAULT_AVATAR_BG, getDefaultAvatar, presetChibiUrl } from '../lib/avatars';
 import { fmtKmTotal } from '../lib/format';
 import { Icon } from '../components/Icons';
 import './Leaderboard.css';
@@ -33,8 +33,10 @@ const hasKm = (rows: { total_km: number | null }[]) => rows.length > 0 && rows.e
 /** Everybody tied on rank 1 => nothing has been counted yet (rows include 0 km). */
 const allTied = (rows: { rank: number }[]) => rows.length > 1 && rows.every((r) => r.rank === rows[0].rank);
 
-function useBoard<T>(fetcher: () => Promise<T[]>) {
+/** Loads a board the first time `active` is true (only the tab being viewed is fetched). */
+function useBoard<T>(fetcher: () => Promise<T[]>, active: boolean) {
   const [state, setState] = useState<Load<T>>({ status: 'loading' });
+  const started = useRef(false);
   const load = useCallback(() => {
     let alive = true;
     setState({ status: 'loading' });
@@ -45,17 +47,26 @@ function useBoard<T>(fetcher: () => Promise<T[]>) {
       alive = false;
     };
   }, [fetcher]);
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    if (!active || started.current) return;
+    started.current = true;
+    load(); // no cleanup: a StrictMode re-mount must not drop the first (and only) fetch
+  }, [active, load]);
   return [state, load] as const;
 }
 
-function Avatar({ src, seed, size = 40, className = '' }: { src: string | null; seed: string; size?: number; className?: string }) {
+function Avatar({ src, seed, chibi, bg, size = 40, className = '' }: {
+  src: string | null; seed: string; chibi?: string | null; bg?: string | null; size?: number; className?: string;
+}) {
   const fallback = getDefaultAvatar(seed);
-  const [url, setUrl] = useState(src || fallback);
-  useEffect(() => setUrl(src || fallback), [src, fallback]);
+  // A chibi preset is drawn from the app's own file (no picture data from the database).
+  const first = presetChibiUrl(chibi) || src || fallback;
+  const [url, setUrl] = useState(first);
+  useEffect(() => setUrl(first), [first]);
   return (
     <img
       className={`lb-avatar ${className}`}
+      style={chibi ? { background: bg || DEFAULT_AVATAR_BG } : undefined}
       src={url}
       alt=""
       width={size}
@@ -110,7 +121,7 @@ function IndividualBoard({ rows }: { rows: LeaderIndividual[] }) {
           {rows.map((r) => (
             <li key={r.user_id} className={`${r.is_me ? 'is-me' : ''}${!tied && r.rank <= 3 ? ' is-top' : ''}`} aria-current={r.is_me ? 'true' : undefined} data-me={r.is_me || undefined}>
               <RankBadge rank={tied ? null : r.rank} />
-              <Avatar src={r.avatar_url} seed={r.user_id} />
+              <Avatar src={r.avatar_url} seed={r.user_id} chibi={r.avatar_chibi} bg={r.avatar_bg} />
               <span className="lb-who">
                 <span className="lb-name">{r.display_name}</span>
                 <span className="lb-sub">
@@ -293,9 +304,9 @@ export default function Leaderboard() {
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ individual: null, group: null, team: null });
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const [ind, reloadInd] = useBoard(leaderboardIndividual);
-  const [grp, reloadGrp] = useBoard(leaderboardGroups);
-  const [team, reloadTeam] = useBoard(leaderboardTeams);
+  const [ind, reloadInd] = useBoard(leaderboardIndividual, tab === 'individual');
+  const [grp, reloadGrp] = useBoard(leaderboardGroups, tab === 'group');
+  const [team, reloadTeam] = useBoard(leaderboardTeams, tab === 'team');
   const [revealed, setRevealed] = useState<boolean | null>(null);
   const [teamsRevealed, setTeamsRevealed] = useState(false);
 
