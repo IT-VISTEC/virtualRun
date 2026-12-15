@@ -60,3 +60,55 @@
   .lb-list li { grid-template-columns: 34px 36px minmax(0, 1fr) auto; gap: 12px; }
   .lb-avatar, .lb-team-code { width: 36px; height: 36px; }
 }
+
+/* ───────── Results podium (shown after Reveal distances) ───────── */
+.lb-podium { margin: 4px 0 22px; padding: 18px 16px 0; border-radius: 22px; border: 1px solid var(--line);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(242, 106, 33, .16), transparent 60%), var(--paper); overflow: hidden; }
+.lb-podium-title { margin: 0 0 14px; text-align: center; font-size: 15px; font-weight: 700; color: var(--muted); }
+.lb-podium-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.lb-podium-place { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.lb-podium-pic { margin-bottom: 4px; }
+.lb-podium-av { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.p1 .lb-podium-av { width: 80px; height: 80px; box-shadow: 0 0 0 3px #f5c542, 0 8px 22px rgba(245, 197, 66, .3); }
+.p2 .lb-podium-av { box-shadow: 0 0 0 3px #c9ced6; }
+.p3 .lb-podium-av { box-shadow: 0 0 0 3px #cd8a52; }
+.lb-podium-name { font-weight: 700; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-podium-sub { font-size: 12px; color: var(--muted); }
+.lb-podium-km { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.lb-podium-km small { font-weight: 500; color: var(--muted); }
+.lb-podium-step { width: 100%; margin-top: 8px; border-radius: 12px 12px 0 0; display: grid; place-items: center;
+  font-size: 22px; font-weight: 800; color: #1a1a1a; }
+.p1 .lb-podium-step { height: 76px; background: linear-gradient(180deg, #ffd96a, #f5c542); }
+.p2 .lb-podium-step { height: 54px; background: linear-gradient(180deg, #e3e6ea, #c9ced6); }
+.p3 .lb-podium-step { height: 40px; background: linear-gradient(180deg, #e2a774, #cd8a52); }
+.lb-podium-place.is-me .lb-podium-name { color: var(--accent); }
+@media (max-width: 430px) {
+  .lb-podium-av { width: 52px; height: 52px; }
+  .p1 .lb-podium-av { width: 64px; height: 64px; }
+  .lb-podium-name { font-size: 13px; }
+  .lb-podium-km { font-size: 15px; }
+}
+
+/* Podium entrance: steps rise 3 → 2 → 1, then each avatar drops in; 1st gets a gold glint */
+@keyframes lb-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes lb-drop { 0% { transform: translateY(-46px); opacity: 0; } 60% { transform: translateY(6px); opacity: 1; }
+  80% { transform: translateY(-3px); } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes lb-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes lb-glint { to { transform: rotate(360deg); } }
+.lb-podium-step { transform-origin: bottom; animation: lb-rise .55s cubic-bezier(.2, .9, .3, 1.15) both; }
+.lb-podium-pic { animation: lb-drop .7s cubic-bezier(.3, .7, .4, 1) both; }
+.lb-podium-name, .lb-podium-sub, .lb-podium-km { animation: lb-fade .4s ease-out both; }
+.p3 .lb-podium-step { animation-delay: 0s; }
+.p2 .lb-podium-step { animation-delay: .22s; }
+.p1 .lb-podium-step { animation-delay: .44s; }
+.p3 .lb-podium-pic, .p3 .lb-podium-name, .p3 .lb-podium-sub, .p3 .lb-podium-km { animation-delay: .35s; }
+.p2 .lb-podium-pic, .p2 .lb-podium-name, .p2 .lb-podium-sub, .p2 .lb-podium-km { animation-delay: .57s; }
+.p1 .lb-podium-pic, .p1 .lb-podium-name, .p1 .lb-podium-sub, .p1 .lb-podium-km { animation-delay: .79s; }
+.p1 .lb-podium-pic { position: relative; }
+.p1 .lb-podium-pic::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgba(255, 245, 200, .95) 78%, transparent 86%);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%);
+  animation: lb-glint 2.4s linear 1.4s 2 both; opacity: .9; }
+@media (prefers-reduced-motion: reduce) {
+  .lb-podium-step, .lb-podium-pic, .lb-podium-name, .lb-podium-sub, .lb-podium-km, .p1 .lb-podium-pic::after { animation: none; }
+}

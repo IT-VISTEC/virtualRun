@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { chibiUrl, detectChibi, getDefaultAvatar } from '../lib/avatars';
-import { AppSettings, Run, Summary, bkkToday, getAppSettings, listRuns, mySummary } from '../lib/api';
+import { AppSettings, Run, Summary, bkkToday, getAppSettings, leaderboardGroups, leaderboardIndividual, leaderboardTeams, listRuns, mySummary } from '../lib/api';
 import { bangkokToday, dateRange, formatShort, parseISODate, toISODate } from '../lib/dates';
 import { fmtKm, fmtSteps, kmToSteps } from '../lib/format';
 import GroupDeadlineNotice from '../components/GroupDeadlineNotice';
+import { CountUp } from '../components/Celebrate';
 import { Icon, IconName } from '../components/Icons';
 import './Home.css';
 
@@ -263,6 +264,86 @@ function Achievements({ badges, preEvent }: { badges: Badge[]; preEvent: boolean
   );
 }
 
+// ───────── results card (only after an admin reveals distances) ─────────
+
+type MyResult = {
+  rank: number; of: number; km: number;
+  team?: { code: string; rank: number; of: number; km: number | null };
+  group?: { name: string; rank: number; of: number; km: number | null };
+};
+
+const ordinal = (n: number) => {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
+const RESULT_TTL_MS = 60 * 60 * 1000; // results are final; keep them an hour in this browser
+
+function ResultsCard({ userId, inGroup, activeDays, badges }: { userId: string; inGroup: boolean; activeDays: number; badges: number }) {
+  const cacheKey = `vr-results-${userId}`;
+  const [res, setRes] = useState<MyResult | null>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(cacheKey) || 'null') as { at: number; res: MyResult } | null;
+      return c && Date.now() - c.at < RESULT_TTL_MS ? c.res : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (res) return; // cached: no requests to Supabase
+    let alive = true;
+    Promise.all([leaderboardIndividual(), leaderboardTeams(), inGroup ? leaderboardGroups() : Promise.resolve([])])
+      .then(([ind, teams, groups]) => {
+        if (!alive) return;
+        const me = ind.find((r) => r.is_me);
+        if (!me) return;
+        const t = teams.find((x) => x.is_mine);
+        const g = groups.find((x) => x.is_mine);
+        const r: MyResult = {
+          rank: me.rank, of: ind.length, km: me.total_km ?? 0,
+          team: t && { code: t.team, rank: t.rank, of: teams.length, km: t.total_km },
+          group: g && { name: g.name, rank: g.rank, of: groups.length, km: g.total_km },
+        };
+        setRes(r);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), res: r }));
+        } catch {
+          /* storage blocked: fetch again next time */
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inGroup, cacheKey]);
+  if (!res) return null;
+  return (
+    <section className="card home-results reveal" aria-labelledby="home-results-h">
+      <div className="home-results-head">
+        <span className="home-results-ic" aria-hidden="true"><Icon name="trophy" size={22} /></span>
+        <div>
+          <h2 id="home-results-h">Final results</h2>
+          <p className="muted small">VISTEC Virtual Run is over. Here is how you finished.</p>
+        </div>
+      </div>
+      <div className="home-results-main">
+        <div className="home-results-rank"><strong className="home-results-pop">{ordinal(res.rank)}</strong><span>of {res.of} runners</span></div>
+        <div className="home-results-km"><strong><CountUp value={res.km} format={fmtKm} delayMs={300} /></strong><span>km · {activeDays} active {activeDays === 1 ? 'day' : 'days'} · {badges} badges</span></div>
+      </div>
+      <ul className="home-results-list">
+        {res.team && (
+          <li><span className="muted">Team {res.team.code}</span><strong>{ordinal(res.team.rank)} of {res.team.of}</strong>{res.team.km != null && <span className="muted">{fmtKm(res.team.km)} km</span>}</li>
+        )}
+        {res.group && (
+          <li><span className="muted">Group {res.group.name}</span><strong>{ordinal(res.group.rank)} of {res.group.of}</strong>{res.group.km != null && <span className="muted">{fmtKm(res.group.km)} km</span>}</li>
+        )}
+      </ul>
+      <Link to="/leaderboard" className="home-link">See the full leaderboard <Icon name="chevron-right" size={16} /></Link>
+    </section>
+  );
+}
+
 // ───────── page ─────────
 
 export default function Home() {
@@ -457,6 +538,14 @@ function useCountUp(target: number, enabled: boolean, durationMs = 700) {
         </>
       ) : (
         <>
+          {phase === 'post' && settings?.reveal_distances && (
+            <ResultsCard
+              userId={user?.id ?? ''}
+              inGroup={!!profile?.group_id}
+              activeDays={summary?.active_days ?? 0}
+              badges={stats.badges.filter((b) => b.reachedOn).length}
+            />
+          )}
           <div className="metrics home-metrics">
             <section className="metric metric-km hot home-hero reveal" style={{ animationDelay: '80ms' }}
               aria-labelledby="home-total-h">

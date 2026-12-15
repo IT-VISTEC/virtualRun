@@ -435,3 +435,6 @@ textarea { resize: vertical; }
 .gdn-code strong { font-size: 22px; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
 .gdn-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; margin-top: 8px; }
 .gdn-actions .btn-accent { justify-content: center; text-decoration: none; }
+
+/* one-off results confetti (components/Celebrate) */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }

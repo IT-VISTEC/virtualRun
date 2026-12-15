@@ -10,6 +10,7 @@ import {
   leaderboardIndividual,
   leaderboardTeams,
 } from '../lib/api';
+import { CountUp, Confetti } from '../components/Celebrate';
 import { DEFAULT_AVATAR_BG, getDefaultAvatar, presetChibiUrl } from '../lib/avatars';
 import { fmtKmTotal } from '../lib/format';
 import { Icon } from '../components/Icons';
@@ -106,6 +107,54 @@ function RankBadge({ rank }: { rank: number | null }) {
 
 function MeChip({ label }: { label: string }) {
   return <span className="lb-me">{label}</span>;
+}
+
+/* ───────── Podium (results, only after an admin reveals distances) ───────── */
+
+type PodiumItem = { key: string; rank: number; name: string; sub: string; km: number; mine: boolean; pic: ReactNode };
+
+const stepDelay = (rank: number) => (rank >= 3 ? 0 : rank === 2 ? 220 : 440);
+
+function Podium({ items, title, userId }: { items: PodiumItem[]; title: string; userId: string }) {
+  if (items.length === 0) return null;
+  const meOnPodium = items.some((i) => i.mine);
+  // Visual order 2 · 1 · 3; ties keep their shared rank number.
+  const order = [items[1], items[0], items[2]].filter(Boolean) as PodiumItem[];
+  return (
+    <section className="lb-podium" aria-label={title}>
+      <h2 className="lb-podium-title">{title}</h2>
+      <ol className="lb-podium-row">
+        {order.map((it) => (
+          <li key={it.key} className={`lb-podium-place p${Math.min(it.rank, 3)}${it.mine ? ' is-me' : ''}`}>
+            <span className="lb-podium-pic">{it.pic}</span>
+            <span className="lb-podium-name" title={it.name}>{it.name}</span>
+            <span className="lb-podium-sub">{it.sub}</span>
+            <span className="lb-podium-km"><CountUp value={it.km} format={fmtKmTotal} delayMs={stepDelay(it.rank) + 350} /><small> km</small></span>
+            <span className="lb-podium-step" aria-label={`Rank ${it.rank}`}>{it.rank}</span>
+          </li>
+        ))}
+      </ol>
+      <Confetti onceKey={`vr-results-confetti-${userId}`} big={meOnPodium} />
+    </section>
+  );
+}
+
+function podiumFor(tab: Tab, rows: unknown[]): PodiumItem[] {
+  const top = (rows as { rank: number; total_km: number | null }[]).filter((r) => r.total_km != null && r.total_km > 0).slice(0, 3);
+  if (tab === 'individual')
+    return (top as LeaderIndividual[]).map((r) => ({
+      key: r.user_id, rank: r.rank, name: r.display_name, sub: r.team ?? '', km: r.total_km ?? 0, mine: r.is_me,
+      pic: <Avatar src={r.avatar_url} seed={r.user_id} chibi={r.avatar_chibi} bg={r.avatar_bg} size={64} className="lb-podium-av" />,
+    }));
+  if (tab === 'group')
+    return (top as LeaderGroup[]).map((g) => ({
+      key: g.group_id, rank: g.rank, name: g.name, sub: `${g.member_count} members`, km: g.total_km ?? 0, mine: g.is_mine,
+      pic: <Avatar src={g.avatar_url} seed={g.group_id} size={64} className="lb-podium-av" />,
+    }));
+  return (top as LeaderTeam[]).map((t) => ({
+    key: t.team, rank: t.rank, name: `Team ${t.team}`, sub: `${t.member_count} members`, km: t.total_km ?? 0, mine: t.is_mine,
+    pic: <span className="lb-team-code lb-podium-av" aria-hidden="true">{t.team}</span>,
+  }));
 }
 
 /* ───────── Individual ───────── */
@@ -297,7 +346,7 @@ function MyStanding({
 /* ───────── Page ───────── */
 
 export default function Leaderboard() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [params, setParams] = useSearchParams();
   const qTab = params.get('tab');
   const tab: Tab = isTab(qTab) ? qTab : 'individual';
@@ -428,6 +477,13 @@ export default function Leaderboard() {
         )}
         {state.status === 'ready' && (
           <>
+            {revealed === true && (
+              <Podium
+                userId={user?.id ?? ''}
+                items={podiumFor(tab, state.rows)}
+                title={tab === 'individual' ? 'Top runners' : tab === 'group' ? 'Top groups' : 'Top teams'}
+              />
+            )}
             <MyStanding tab={tab} state={state} onJump={jumpToMe} />
             {tab === 'individual' && <IndividualBoard rows={state.rows as LeaderIndividual[]} />}
             {tab === 'group' && <GroupBoard rows={state.rows as LeaderGroup[]} />}
