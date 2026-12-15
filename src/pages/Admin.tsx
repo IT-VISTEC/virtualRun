@@ -10,6 +10,8 @@ import {
   adminSetPinLogin,
   adminSetReveal,
   adminSetRevealTeams,
+  adminAvatarBgTodo,
+  adminSetAvatarBgs,
   adminSetRunStatus,
   adminSetTeam,
   adminSetUserGroup,
@@ -30,6 +32,7 @@ import {
 import { REVIEW_DISTANCE_KM, REVIEW_PACE_SEC, fmtHms, fmtPaceSec, fmtSteps, kmToSteps } from '../lib/format';
 import { formatShort } from '../lib/dates';
 import { Icon } from '../components/Icons';
+import { sampleAvatarBg } from '../lib/avatars';
 import { downloadCsv, toCsv } from '../lib/csv';
 import './Admin.css';
 
@@ -147,6 +150,24 @@ export default function Admin() {
   const AUDIT_PAGE = 100;
   const [auditMore, setAuditMore] = useState(false);
   const [auditLoadingMore, setAuditLoadingMore] = useState(false);
+  // One-off (0014): fill in leaderboard avatar background colours for everyone, then do nothing.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const todo = await adminAvatarBgTodo().catch(() => []);
+      if (!alive || todo.length === 0) return;
+      const items: { id: string; bg: string }[] = [];
+      for (const t of todo) {
+        const bg = await sampleAvatarBg(t.avatar_url);
+        if (bg) items.push({ id: t.id, bg });
+      }
+      if (alive && items.length) await adminSetAvatarBgs(items).catch(() => 0);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const loadAudit = useCallback(async () => {
     setAuditError('');
     try {

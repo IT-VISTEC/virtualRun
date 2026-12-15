@@ -147,7 +147,7 @@ export default function Profile() {
     setMsg(null);
     try {
       const dataUrl = await composeChibiAvatar(url, color);
-      await updateAvatarUrl(user.id, dataUrl, chibiIdFromUrl(url));
+      await updateAvatarUrl(user.id, dataUrl, chibiIdFromUrl(url), color);
       writeBg(user.id, color);
       await refreshProfile();
       setMsg({ kind: 'ok', text: 'Avatar updated' });

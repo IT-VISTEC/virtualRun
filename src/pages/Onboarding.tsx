@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { TEAMS, Team, completeRegistration, createGroup, getAppSettings, getMyGroup, isGroupNameAvailable, joinGroup, updateAvatarUrl } from '../lib/api';
-import { AVATAR_BG_COLORS, CHIBI_AVATARS, DEFAULT_AVATAR_BG, chibiIdFromUrl, composeChibiAvatar, getDefaultAvatar } from '../lib/avatars';
+import { AVATAR_BG_COLORS, CHIBI_AVATARS, DEFAULT_AVATAR_BG, chibiIdFromUrl, composeChibiAvatar, getDefaultAvatar, sampleAvatarBg } from '../lib/avatars';
 import './Onboarding.css';
 
 const LOGO = `${import.meta.env.BASE_URL}logo.webp`;
@@ -246,7 +246,10 @@ export default function Onboarding() {
     setErr(null);
     try {
       await completeRegistration(trimmedName, team, avatar || null);
-      if (avatarChibi && user) await updateAvatarUrl(user.id, avatar, avatarChibi).catch(() => {});
+      if (avatarChibi && user) {
+        const bg = avatar.startsWith('data:') ? await sampleAvatarBg(avatar) : null;
+        await updateAvatarUrl(user.id, avatar, avatarChibi, bg).catch(() => {});
+      }
       setRegistered(true);
       // A returning user may already be in a group (e.g. added by an admin).
       const g = await getMyGroup().catch(() => null);

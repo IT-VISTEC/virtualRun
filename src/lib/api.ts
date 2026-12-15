@@ -78,8 +78,18 @@ export async function updateDisplayName(userId: string, displayName: string): Pr
 }
 
 /** chibiId = preset the avatar was composed from ('chibi-1'..'chibi-10'), or null for custom/reset. */
-export async function updateAvatarUrl(userId: string, avatarUrl: string | null, chibiId: string | null = null): Promise<void> {
-  let res = await supabase.from('profiles').update({ avatar_url: avatarUrl, avatar_chibi: chibiId }).eq('id', userId);
+export async function updateAvatarUrl(
+  userId: string,
+  avatarUrl: string | null,
+  chibiId: string | null = null,
+  bg: string | null = null,
+): Promise<void> {
+  // avatar_bg (0013) goes with the picture so the leaderboard colour is always right.
+  const bgVal = chibiId && bg ? bg.toLowerCase() : null;
+  let res = await supabase.from('profiles').update({ avatar_url: avatarUrl, avatar_chibi: chibiId, avatar_bg: bgVal }).eq('id', userId);
+  if (res.error && /avatar_bg/i.test(res.error.message)) {
+    res = await supabase.from('profiles').update({ avatar_url: avatarUrl, avatar_chibi: chibiId }).eq('id', userId); // before 0013
+  }
   if (res.error && isMissingColumn(res.error.message)) {
     res = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', userId);
   }
@@ -88,8 +98,18 @@ export async function updateAvatarUrl(userId: string, avatarUrl: string | null, 
 
 /** Background colour behind a chibi avatar, so the leaderboard can draw it without the full picture (0013). */
 export async function updateAvatarBg(userId: string, bg: string): Promise<void> {
-  const res = await supabase.from('profiles').update({ avatar_bg: bg }).eq('id', userId);
+  const res = await supabase.from('profiles').update({ avatar_bg: bg.toLowerCase() }).eq('id', userId);
   if (res.error && !/avatar_bg/i.test(res.error.message)) throw new Error(res.error.message);
+}
+
+/** Admin one-off (0014): chibi avatars still missing a background colour. */
+export async function adminAvatarBgTodo(): Promise<{ id: string; avatar_url: string }[]> {
+  return rows<{ id: string; avatar_url: string }>('admin_avatar_bg_todo');
+}
+
+/** Admin one-off (0014): save background colours read from the pictures. Returns rows updated. */
+export function adminSetAvatarBgs(items: { id: string; bg: string }[]): Promise<number> {
+  return rpc<number>('admin_set_avatar_bgs', { p_items: items });
 }
 
 // ───────── Settings ─────────
